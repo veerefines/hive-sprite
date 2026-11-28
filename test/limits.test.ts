@@ -7,7 +7,7 @@ import { Limiter, QuotaError, configFromEnv } from '../src/limits.ts'
 import { gatewayLlm, modelChain } from '../src/connectors.ts'
 import { nameMatch, pickPhoto } from '../src/photos.ts'
 
-const cfg = { llmCallsPerDay: 10, plansPerDay: 6, chatsPerDay: 5, ipPlansPerHour: 5, ipPlansPerDay: 5, ipChatsPerHour: 2, ipChatsPerDay: 3 }
+const cfg = { llmCallsPerDay: 100, plansPerDay: 15, chatsPerDay: 5, ipPlansPerHour: 10, ipPlansPerDay: 10, ipChatsPerHour: 2, ipChatsPerDay: 3 }
 
 test('status explains which plan limits are exhausted and when they reset', () => {
   let now = new Date('2030-01-01T10:30:00Z')
@@ -63,19 +63,19 @@ test('status explains which plan limits are exhausted and when they reset', () =
 test('per-visitor hourly and daily limits, global limits, and the AI allowance', () => {
   let now = new Date('2030-01-01T10:00:00Z')
   const l = new Limiter(cfg, undefined, () => now)
-  for (let i = 0; i < 5; i++) l.take('plan', 'a')
-  assert.equal(l.status('a').plansLeft, 0, 'five plans exhaust hourly and daily per-visitor caps')
+  for (let i = 0; i < 10; i++) l.take('plan', 'a')
+  assert.equal(l.status('a').plansLeft, 0, 'ten plans exhaust hourly and daily per-visitor caps')
   assert.deepEqual(l.status('a').planLimitReasons.map((x) => x.reason), ['visitor-daily', 'visitor-hourly'])
   assert.throws(() => l.take('plan', 'a'), (e: QuotaError) => e instanceof QuotaError && /trips today/.test(e.message) && e.retryAfterSec <= 86_400)
-  assert.equal(l.status('b').plansLeft, 1, 'global cap leaves one plan for another visitor')
-  l.take('plan', 'b')
-  assert.throws(() => l.take('plan', 'c'), /6 trips a day/)
-  for (let i = 0; i < 10; i++) l.llmCall()
+  assert.equal(l.status('b').plansLeft, 5, 'global cap leaves five plans for another visitor')
+  for (let i = 0; i < 5; i++) l.take('plan', 'b')
+  assert.throws(() => l.take('plan', 'c'), /15 trips a day/)
+  for (let i = 0; i < 100; i++) l.llmCall()
   assert.throws(() => l.llmCall(), /allowance/)
   assert.throws(() => l.take('chat', 'z'), /allowance/)
   now = new Date('2030-01-02T00:00:01Z')
   l.take('plan', 'a')
-  assert.equal(l.status('a').aiCallsLeft, 10)
+  assert.equal(l.status('a').aiCallsLeft, 100)
 })
 
 test('counters survive a restart (saved on disk)', () => {
@@ -86,7 +86,7 @@ test('counters survive a restart (saved on disk)', () => {
   a.take('chat', 'x')
   a.llmCall()
   const b = new Limiter(cfg, file, now)
-  assert.equal(b.status().aiCallsLeft, 9)
+  assert.equal(b.status().aiCallsLeft, 99)
   assert.equal(b.status('x').chatsLeft, 1)
   rmSync(dir, { recursive: true, force: true })
 })

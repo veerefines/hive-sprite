@@ -28,12 +28,12 @@ export function configFromEnv(env = process.env): LimitConfig {
   return {
     // OpenRouter gives accounts without purchased credit ~50 free-model requests a day.
     llmCallsPerDay: n(env.HIVE_LLM_CALLS_PER_DAY, 45),
-    plansPerDay: n(env.HIVE_PLANS_PER_DAY, 6),
-    chatsPerDay: n(env.HIVE_CHATS_PER_DAY, 20),
-    ipPlansPerHour: n(env.HIVE_IP_PLANS_PER_HOUR, 5),
-    ipPlansPerDay: n(env.HIVE_IP_PLANS_PER_DAY, 5),
-    ipChatsPerHour: n(env.HIVE_IP_CHATS_PER_HOUR, 5),
-    ipChatsPerDay: n(env.HIVE_IP_CHATS_PER_DAY, 10),
+    plansPerDay: n(env.HIVE_PLANS_PER_DAY, 15),
+    chatsPerDay: n(env.HIVE_CHATS_PER_DAY, 30),
+    ipPlansPerHour: n(env.HIVE_IP_PLANS_PER_HOUR, 10),
+    ipPlansPerDay: n(env.HIVE_IP_PLANS_PER_DAY, 10),
+    ipChatsPerHour: n(env.HIVE_IP_CHATS_PER_HOUR, 10),
+    ipChatsPerDay: n(env.HIVE_IP_CHATS_PER_DAY, 20),
   }
 }
 
