@@ -55,21 +55,30 @@ export function pickPhoto(
   return best ? { url: best.p.thumb!, page: `https://en.wikipedia.org/wiki/${encodeURIComponent(best.p.title.replace(/ /g, '_'))}`, title: best.p.title } : null
 }
 
-/** Search Wikimedia Commons for images by place name. */
-async function commonsSearch(query: string, f: typeof fetch): Promise<Array<{ url: string; page: string; title: string }>> {
+/** File names that never show a place: documents, scans, maps, diagrams. */
+const NOT_A_PHOTO = /\.(pdf|djvu|svg|tif|tiff|ogv|webm|ogg)($|\/)|page\d+-\d+px/i
+
+/** Search Wikimedia Commons for images by place name, keeping only files that name the place. */
+export async function commonsSearch(query: string, f: typeof fetch): Promise<Array<{ url: string; page: string; title: string }>> {
   if (!query || query.length < 3) return []
   try {
     const url =
       'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*' +
       `&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=10&gsrnamespace=6` +
-      '&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800'
+      '&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=800'
     const res = await f(url, { headers: { 'user-agent': UA } })
     if (!res.ok) return []
     const data = (await res.json()) as {
-      query?: { pages?: Array<{ title: string; imageinfo?: Array<{ thumburl?: string; descriptionurl?: string; extmetadata?: { ObjectName?: { value: string } } }> }> }
+      query?: { pages?: Array<{ title: string; imageinfo?: Array<{ thumburl?: string; descriptionurl?: string; mime?: string; extmetadata?: { ObjectName?: { value: string } } }> }> }
     }
     return (data.query?.pages ?? [])
-      .filter((p) => p.imageinfo?.[0]?.thumburl)
+      .filter((p) => {
+        const info = p.imageinfo?.[0]
+        if (!info?.thumburl || NOT_A_PHOTO.test(info.thumburl) || NOT_A_PHOTO.test(p.title)) return false
+        if (info.mime && !info.mime.startsWith('image/')) return false
+        // A search hit that doesn't name the place is a different place's photo.
+        return nameMatch(query, p.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '')) >= 0.6
+      })
       .slice(0, 5)
       .map((p) => ({
         url: p.imageinfo![0].thumburl!,
@@ -93,21 +102,27 @@ const GENERIC_PHOTOS: Record<string, string[]> = {
 
 async function genericPhotos(kind: string, f: typeof fetch): Promise<Array<{ url: string; page: string; title: string }>> {
   const queries = GENERIC_PHOTOS[kind] ?? []
-  if (!queries.length) return []
-  try {
-    const query = queries[0]
-    const url =
-      'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*' +
-      `&titles=File:${encodeURIComponent(query)}.jpg&prop=imageinfo&iiprop=url&iiurlwidth=800`
-    const res = await f(url, { headers: { 'user-agent': UA } })
-    if (!res.ok) return []
-    const data = (await res.json()) as { query?: { pages?: Array<{ imageinfo?: Array<{ thumburl?: string; descriptionurl?: string }> }> } }
-    const img = data.query?.pages?.[0]?.imageinfo?.[0]
-    if (!img?.thumburl) return []
-    return [{ url: img.thumburl, page: img.descriptionurl ?? '', title: query }]
-  } catch {
-    return []
+  for (const query of queries) {
+    try {
+      const url =
+        'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*' +
+        `&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=5&gsrnamespace=6` +
+        '&prop=imageinfo&iiprop=url|mime&iiurlwidth=800'
+      const res = await f(url, { headers: { 'user-agent': UA } })
+      if (!res.ok) continue
+      const data = (await res.json()) as { query?: { pages?: Array<{ title: string; imageinfo?: Array<{ thumburl?: string; descriptionurl?: string; mime?: string }> }> } }
+      const hit = (data.query?.pages ?? []).find((p) => {
+        const info = p.imageinfo?.[0]
+        return info?.thumburl && (!info.mime || info.mime.startsWith('image/')) && !NOT_A_PHOTO.test(info.thumburl) && !NOT_A_PHOTO.test(p.title)
+      })
+      if (hit?.imageinfo?.[0].thumburl) {
+        return [{ url: hit.imageinfo[0].thumburl, page: hit.imageinfo[0].descriptionurl ?? '', title: `${query} (typical ${kind})` }]
+      }
+    } catch {
+      /* try the next query */
+    }
   }
+  return []
 }
 
 export async function photoForPlace(

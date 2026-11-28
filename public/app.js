@@ -52,7 +52,7 @@ function groupDays(stops) {
 }
 function photo(p, kind, opts = {}) {
   const k = kind ?? 'sight'
-  if (p?.url) return `<div class="ph ${opts.cls ?? ''}"><img src="${esc(p.url)}" alt="${esc(p.title ?? '')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'art ${esc(k)}',textContent:'${ICON[k] ?? '📍'}'}))" />${opts.credit && p.page ? `<a class="credit" href="${esc(p.page)}" target="_blank" rel="noopener">© Wikimedia</a>` : ''}</div>`
+  if (p?.url) return `<div class="ph ${opts.cls ?? ''}"><img src="${esc(p.url)}" alt="${esc(p.title ?? '')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'art ${esc(k)}',textContent:'${ICON[k] ?? '📍'}'}))" />${opts.credit && p.page ? `<a class="credit" href="${esc(p.page)}" target="_blank" rel="noopener">${/typical /.test(p.title ?? '') ? 'Typical photo · Wikimedia' : '© Wikimedia'}</a>` : ''}</div>`
   return `<div class="ph ${opts.cls ?? ''}"><div class="art ${esc(k)}">${ICON[k] ?? '📍'}</div></div>`
 }
 function toast(msg) {
