@@ -27,8 +27,8 @@ Hive is built to run at **$0**: free OpenRouter models through the Sprites conne
 | --- | --- | --- |
 | Free models only | `nemotron-3-ultra:free` → `nemotron-3.5-super-vl:free` → `gemma-4-31b-it:free` → `ling-3.2-flash:free` | Paid model ids are dropped unless `HIVE_ALLOW_PAID=1`. A rate-limited model falls through to the next; each call times out at 150 s. |
 | AI calls per day | 45 | OpenRouter allows ~50 free-model requests/day without purchased credit |
-| Plans per day | 6 total · 2 per visitor · 1 per visitor per hour | |
-| Chat messages per day | 20 total · 10 per visitor · 5 per visitor per hour | |
+| Plans per day | 15 total · 10 per visitor per day · 10 per visitor per hour | The shared global and AI-call limits still apply. |
+| Chat messages per day | 30 total · 20 per visitor · 10 per visitor per hour | |
 | API requests | 90 per visitor per minute | token bucket |
 | Concurrency | 1 plan at a time, 1 chat per trip | |
 | Research in code | ~11 searches run by Hive, not the model | a plan takes 2-5 AI calls instead of 10+ |
