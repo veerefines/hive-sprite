@@ -488,7 +488,28 @@ function openStop(id) {
   const s = id === 'stay' ? { ...trip.stay, title: trip.stay.name, place: trip.stay.name, kind: 'hotel', note: trip.stay.why, address: trip.stay.area } : trip.stops.find((x) => x.id === id)
   if (!s) return
   const isStay = id === 'stay'
-  $('#drawer').innerHTML = `${photo(s.photo, s.kind ?? s.category, { cls: 'hero', credit: true })}<button class="btn icon close" aria-label="Close">✕</button>
+  const gallery = s.photo?.gallery ?? []
+  const hasGallery = gallery.length > 0
+
+  // Render photo section: main photo + gallery thumbnails if available
+  let photoSection = photo(s.photo, s.kind ?? s.category, { cls: 'hero', credit: true })
+  if (hasGallery) {
+    const allPics = [{ url: s.photo.url, page: s.photo.page }, ...gallery]
+    photoSection = `
+      <div class="gallery-hero">
+        ${photo(s.photo, s.kind ?? s.category, { cls: 'hero main-photo', credit: true })}
+        <div class="thumb-strip">
+          ${allPics.map((p, i) => `
+            <button class="thumb-btn ${i === 0 ? 'active' : ''}" data-src="${esc(p.url)}" data-credit="${esc(p.page)}">
+              <img src="${esc(p.url)}" alt="" loading="lazy" />
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `
+  }
+
+  $('#drawer').innerHTML = `${photoSection}<button class="btn icon close" aria-label="Close">✕</button>
     <div class="content">
       <div class="row">${isStay ? '<span class="tag">🏨 your stay</span>' : `<span class="tag time">${esc(fmtDay(s.date))} · ${esc(s.start)}–${esc(s.end)}</span>`}${s.category ? `<span class="tag ${esc(s.category)}">${esc(s.category)}</span>` : ''}</div>
       <h2>${esc(s.title)}</h2>
@@ -504,6 +525,21 @@ function openStop(id) {
     </div>`
   openSheet('drawer')
   $('#drawer .close').onclick = closeSheets
+
+  // Wire up thumbnail switching
+  if (hasGallery) {
+    const mainImg = $('#drawer .main-photo img')
+    const mainCredit = $('#drawer .main-photo .credit')
+    $('#drawer .thumb-strip').onclick = (e) => {
+      const btn = e.target.closest('.thumb-btn')
+      if (!btn) return
+      $$('#drawer .thumb-btn').forEach((b) => b.classList.remove('active'))
+      btn.classList.add('active')
+      if (mainImg) mainImg.src = btn.dataset.src
+      if (mainCredit && btn.dataset.credit) mainCredit.href = btn.dataset.credit
+    }
+  }
+
   $('#drawer [data-swap]')?.addEventListener('click', (e) => {
     openChat(`Swap ${e.target.dataset.swap} on ${fmtDay(s.date)} for something similar that fits better.`)
   })
