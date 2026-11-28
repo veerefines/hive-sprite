@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Limiter, QuotaError, configFromEnv } from '../src/limits.ts'
 import { gatewayLlm, modelChain } from '../src/connectors.ts'
-import { nameMatch, pickPhoto } from '../src/photos.ts'
+import { commonsSearch, nameMatch, pickPhoto } from '../src/photos.ts'
 
 const cfg = { llmCallsPerDay: 100, plansPerDay: 15, chatsPerDay: 5, ipPlansPerHour: 10, ipPlansPerDay: 10, ipChatsPerHour: 2, ipChatsPerDay: 3 }
 
@@ -146,6 +146,19 @@ test('near-exact name matches are accepted with relaxed threshold', () => {
   const pages = [{ title: 'The Grand Hotel Vienna', lat: 48.2082, lng: 16.3738, thumb: 'grand.jpg' }]
   // 0.8+ match within 1.5km qualifies under tier-1
   assert.equal(pickPhoto({ name: 'Grand Hotel Vienna', lat: 48.2082, lng: 16.3740, kind: 'hotel' }, pages)?.url, 'grand.jpg')
+})
+
+test('commons search keeps only files that name the place', async () => {
+  const pagesFor = (q: string) => q.includes('Ramiro')
+    ? [
+        { title: 'File:Cervejaria Ramiro (29109106258).jpg', imageinfo: [{ thumburl: 'https://img/ramiro.jpg', descriptionurl: 'https://commons/ramiro', mime: 'image/jpeg' }] },
+        { title: 'File:Berlin - Wikipedia.pdf', imageinfo: [{ thumburl: 'https://img/berlin.pdf.jpg', mime: 'image/jpeg' }] },
+      ]
+    : [{ title: 'File:The gang of six; a story of the boy life of to-day.pdf', imageinfo: [{ thumburl: 'https://img/page1-500px-gang.pdf.jpg', mime: 'application/pdf' }] }]
+  const f = (async (u: string) => new Response(JSON.stringify({ query: { pages: pagesFor(decodeURIComponent(String(u))) } }))) as unknown as typeof fetch
+  const hits = await commonsSearch('Cervejaria Ramiro', f)
+  assert.deepEqual(hits.map((h) => h.url), ['https://img/ramiro.jpg'])
+  assert.deepEqual(await commonsSearch('Jimmy Boy Bakery', f), [], 'an unrelated document is not a photo of the bakery')
 })
 
 test('API request bucket refills over time', async () => {

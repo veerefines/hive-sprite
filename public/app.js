@@ -52,7 +52,7 @@ function groupDays(stops) {
 }
 function photo(p, kind, opts = {}) {
   const k = kind ?? 'sight'
-  if (p?.url) return `<div class="ph ${opts.cls ?? ''}"><img src="${esc(p.url)}" alt="${esc(p.title ?? '')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'art ${esc(k)}',textContent:'${ICON[k] ?? '📍'}'}))" />${opts.credit && p.page ? `<a class="credit" href="${esc(p.page)}" target="_blank" rel="noopener">© Wikimedia</a>` : ''}</div>`
+  if (p?.url) return `<div class="ph ${opts.cls ?? ''}"><img src="${esc(p.url)}" alt="${esc(p.title ?? '')}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'art ${esc(k)}',textContent:'${ICON[k] ?? '📍'}'}))" />${opts.credit && p.page ? `<a class="credit" href="${esc(p.page)}" target="_blank" rel="noopener">${/typical /.test(p.title ?? '') ? 'Typical photo · Wikimedia' : '© Wikimedia'}</a>` : ''}</div>`
   return `<div class="ph ${opts.cls ?? ''}"><div class="art ${esc(k)}">${ICON[k] ?? '📍'}</div></div>`
 }
 function toast(msg) {
@@ -488,7 +488,28 @@ function openStop(id) {
   const s = id === 'stay' ? { ...trip.stay, title: trip.stay.name, place: trip.stay.name, kind: 'hotel', note: trip.stay.why, address: trip.stay.area } : trip.stops.find((x) => x.id === id)
   if (!s) return
   const isStay = id === 'stay'
-  $('#drawer').innerHTML = `${photo(s.photo, s.kind ?? s.category, { cls: 'hero', credit: true })}<button class="btn icon close" aria-label="Close">✕</button>
+  const gallery = s.photo?.gallery ?? []
+  const hasGallery = gallery.length > 0
+
+  // Render photo section: main photo + gallery thumbnails if available
+  let photoSection = photo(s.photo, s.kind ?? s.category, { cls: 'hero', credit: true })
+  if (hasGallery) {
+    const allPics = [{ url: s.photo.url, page: s.photo.page }, ...gallery]
+    photoSection = `
+      <div class="gallery-hero">
+        ${photo(s.photo, s.kind ?? s.category, { cls: 'hero main-photo', credit: true })}
+        <div class="thumb-strip">
+          ${allPics.map((p, i) => `
+            <button class="thumb-btn ${i === 0 ? 'active' : ''}" data-src="${esc(p.url)}" data-credit="${esc(p.page)}">
+              <img src="${esc(p.url)}" alt="" loading="lazy" />
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `
+  }
+
+  $('#drawer').innerHTML = `${photoSection}<button class="btn icon close" aria-label="Close">✕</button>
     <div class="content">
       <div class="row">${isStay ? '<span class="tag">🏨 your stay</span>' : `<span class="tag time">${esc(fmtDay(s.date))} · ${esc(s.start)}–${esc(s.end)}</span>`}${s.category ? `<span class="tag ${esc(s.category)}">${esc(s.category)}</span>` : ''}</div>
       <h2>${esc(s.title)}</h2>
@@ -504,6 +525,21 @@ function openStop(id) {
     </div>`
   openSheet('drawer')
   $('#drawer .close').onclick = closeSheets
+
+  // Wire up thumbnail switching
+  if (hasGallery) {
+    const mainImg = $('#drawer .main-photo img')
+    const mainCredit = $('#drawer .main-photo .credit')
+    $('#drawer .thumb-strip').onclick = (e) => {
+      const btn = e.target.closest('.thumb-btn')
+      if (!btn) return
+      $$('#drawer .thumb-btn').forEach((b) => b.classList.remove('active'))
+      btn.classList.add('active')
+      if (mainImg) mainImg.src = btn.dataset.src
+      if (mainCredit && btn.dataset.credit) mainCredit.href = btn.dataset.credit
+    }
+  }
+
   $('#drawer [data-swap]')?.addEventListener('click', (e) => {
     openChat(`Swap ${e.target.dataset.swap} on ${fmtDay(s.date)} for something similar that fits better.`)
   })
