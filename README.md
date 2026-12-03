@@ -11,7 +11,7 @@
 > Planning a trip means juggling maps, reviews, weather apps and spreadsheets. Hive does that legwork for you and hands back a plan you can actually follow.
 
 1. **Tell Hive about the trip.** Where you're going, your dates, how many of you, your pace, your budget per day, your diet and anything special ("one viewpoint at sunset").
-2. **Watch it work.** Hive finds real places on OpenStreetMap, drafts a day-by-day plan, then checks it against the weather, opening-hour logic, travel times and your budget, fixing whatever doesn't hold up.
+2. **Watch it work.** Hive finds real places on OpenStreetMap, drafts a day-by-day plan, then checks it against the weather, meal times, travel times and your budget, fixing whatever doesn't hold up.
 3. **Get a plan you can use.** Meals, sights and a place to stay for every day, how to get between stops, what it'll cost, what to pack, and a map with photos.
 4. **Change anything by chatting.** "Make day 2 cheaper." Hive suggests the change and shows you exactly what would differ. You decide.
 
@@ -79,7 +79,18 @@ curl -fsSL https://raw.githubusercontent.com/veerefines/hive-sprite/main/sprite/
 
 In the Fly dashboard: **Sprites → Connectors → Add connector → OpenRouter**, then give the `hive` Sprite access with a name-prefix rule. `sprite url update --auth public` shares the page. A public URL is capped at 40 plans and 150 chats a day (`HIVE_DAILY_LIMIT`, `HIVE_DAILY_CHAT_LIMIT`).
 
-For a Fly Machine, set the key securely with `fly secrets set OPENROUTER_API_KEY` (Fly prompts for the value; do not add it to `fly.toml`). For local development, export `OPENROUTER_API_KEY` in your shell or use a Sprites connector via `HIVE_LLM_GATEWAY`. Run `npm install && npm test`, then `npm start`.
+### Run it on a Fly Machine
+
+Set the key securely with `fly secrets set OPENROUTER_API_KEY` (Fly prompts for the value; do not add it to `fly.toml`), then deploy with the included `Dockerfile` and `fly.toml`.
+
+### Run it on your laptop (Node 24+)
+
+```bash
+export OPENROUTER_API_KEY=...   # or point HIVE_LLM_GATEWAY at a Sprites connector
+npm install
+npm test     # agent, enrichment and full HTTP flow tests
+npm start
+```
 
 ## Where the code came from
 
