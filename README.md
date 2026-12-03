@@ -4,6 +4,8 @@
 
 **Live:** https://hive-b6t5u.sprites.app · Built for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/)
 
+**Contents:** [In 30 seconds](#in-30-seconds) · [What Hive does](#what-hive-does) · [Free tier, always](#free-tier-always) · [Why a Sprite](#why-a-sprite) · [Run it yourself](#run-it-on-your-own-sprite) · [Layout](#layout)
+
 ## In 30 seconds
 
 > Planning a trip means juggling maps, reviews, weather apps and spreadsheets. Hive does that legwork for you and hands back a plan you can actually follow.
