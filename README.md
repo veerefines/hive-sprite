@@ -4,6 +4,15 @@
 
 **Live:** https://hive-b6t5u.sprites.app · Built for [Fly.io Hacksgiving 2026](https://fly.io/hacksgiving/)
 
+## In 30 seconds
+
+> Planning a trip means juggling maps, reviews, weather apps and spreadsheets. Hive does that legwork for you and hands back a plan you can actually follow.
+
+1. **Tell Hive about the trip.** Where you're going, your dates, how many of you, your pace, your budget per day, your diet and anything special ("one viewpoint at sunset").
+2. **Watch it work.** Hive finds real places on OpenStreetMap, drafts a day-by-day plan, then checks it against the weather, opening-hour logic, travel times and your budget, fixing whatever doesn't hold up.
+3. **Get a plan you can use.** Meals, sights and a place to stay for every day, how to get between stops, what it'll cost, what to pack, and a map with photos.
+4. **Change anything by chatting.** "Make day 2 cheaper." Hive suggests the change and shows you exactly what would differ. You decide.
+
 ## What Hive does
 
 1. **Researches real places.** Geocodes the destination, then searches OpenStreetMap (Photon, with Nominatim and Overpass as fallbacks) for hotels, restaurants matched to your tastes, cafés, bakeries, sights, viewpoints, museums and parks. Each gets a short ID the model must use, so it can't invent a place or garble a Japanese name.
